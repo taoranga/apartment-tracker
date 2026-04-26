@@ -1,0 +1,46 @@
+{
+  "properties": {
+    "template": {
+      "containers": [
+        {
+          "env": [
+            {
+              "name": "DB_PATH",
+              "value": "/data/apartments.db"
+            },
+            {
+              "name": "NODE_PATH",
+              "value": "/usr/lib/node_modules"
+            }
+          ],
+          "image": "acrshpeleapts.azurecr.io/apartment-app:latest",
+          "name": "apartment-tracker",
+          "resources": {
+            "cpu": 1.0,
+            "ephemeralStorage": "4Gi",
+            "memory": "2Gi"
+          },
+          "volumeMounts": [
+            {
+              "volumeName": "aptdata-vol",
+              "mountPath": "/data"
+            }
+          ]
+        }
+      ],
+      "revisionSuffix": "",
+      "scale": {
+        "maxReplicas": 1,
+        "minReplicas": 0,
+        "rules": null
+      },
+      "volumes": [
+        {
+          "storageName": "aptdata",
+          "storageType": "AzureFile",
+          "name": "aptdata-vol"
+        }
+      ]
+    }
+  }
+}

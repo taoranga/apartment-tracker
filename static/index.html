@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>טרקר דירות - שמוליק וחן</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<script crossorigin src="https://unpkg.com/@emotion/react@11/dist/emotion-react.umd.min.js"></script>
+<script crossorigin src="https://unpkg.com/@emotion/styled@11/dist/emotion-styled.umd.min.js"></script>
+<script crossorigin src="https://unpkg.com/@mui/material@5/umd/material-ui.production.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#131722;color:#d1d4dc;transition:background 0.3s}
+.mi{font-family:'Material Icons Outlined';font-size:18px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {ThemeProvider,createTheme,CssBaseline,AppBar,Toolbar,Typography,Container,Box,Paper,Tabs:MuiTabs,Tab,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Button,IconButton,TextField,Select,MenuItem,FormControl,InputLabel,Dialog,DialogTitle,DialogContent,DialogActions,Chip,Snackbar,Alert,LinearProgress,Tooltip,InputAdornment,Stack} = MaterialUI;
+
+const mkTheme=(mode)=>{const dk=mode==='dark';return createTheme({
+  direction:'rtl',
+  palette:dk?{
+    mode:'dark',primary:{main:'#2962ff'},secondary:{main:'#26a69a'},
+    warning:{main:'#ff9800'},error:{main:'#ef5350'},
+    background:{default:'#131722',paper:'#1e222d'},
+    text:{primary:'#d1d4dc',secondary:'#787b86'},divider:'#2a2e39'
+  }:{
+    mode:'light',primary:{main:'#1565c0'},secondary:{main:'#2e7d32'},
+    warning:{main:'#ed6c02'},error:{main:'#d32f2f'},
+    background:{default:'#f0f2f5',paper:'#fff'},
+    text:{primary:'#333',secondary:'#666'},divider:'#e0e0e0'
+  },
+  typography:{fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif",fontSize:14,h6:{fontWeight:600,fontSize:'1.15rem'}},
+  components:{
+    MuiTableCell:{styleOverrides:{root:{padding:'8px 12px',fontSize:'0.9rem',textAlign:'right'},head:{fontWeight:600,fontSize:'0.85rem',color:dk?'#787b86':'#555',background:dk?'#1a1e2b':'#fafafa',borderBottom:dk?'2px solid #2a2e39':'2px solid #e0e0e0'}}},
+    MuiButton:{styleOverrides:{root:{textTransform:'none',fontWeight:500,fontSize:'0.9rem'}}},
+    MuiChip:{styleOverrides:{root:{height:28,fontSize:'0.85rem'}}},
+    MuiTab:{styleOverrides:{root:{textTransform:'none',fontWeight:500,minHeight:44,fontSize:'0.95rem'}}},
+    MuiDialog:{styleOverrides:{paper:{borderRadius:12}}},
+    MuiPaper:{styleOverrides:{root:{borderRadius:8}}}
+  }
+})}
+
+const S={not_seen:{l:'\u05dc\u05d0 \u05e8\u05d0\u05d9\u05e0\u05d5',c:'primary',i:'visibility_off'},seen:{l:'\u05e8\u05d0\u05d9\u05e0\u05d5',c:'success',i:'visibility'},dismissed:{l:'\u05e4\u05e1\u05dc\u05e0\u05d5',c:'default',i:'block'}};
+const COND=['-','\u05d7\u05d3\u05e9','\u05de\u05e9\u05d5\u05e4\u05e5','\u05e9\u05de\u05d5\u05e8','\u05e6\u05e8\u05d9\u05da \u05e9\u05d9\u05e4\u05d5\u05e5'];
+const condColor=c=>c==='\u05d7\u05d3\u05e9'?'success':c==='\u05de\u05e9\u05d5\u05e4\u05e5'?'info':c==='\u05e9\u05de\u05d5\u05e8'?'primary':c==='\u05e6\u05e8\u05d9\u05da \u05e9\u05d9\u05e4\u05d5\u05e5'?'warning':'default';
+
+function Icon({n,s}){return <span className="mi" style={{fontSize:s||18}}>{n}</span>}
+
+function App(){
+  const [apts,setApts]=React.useState([]);
+  const [tab,setTab]=React.useState('not_seen');
+  const [dlg,setDlg]=React.useState(false);
+  const [form,setForm]=React.useState({});
+  const [eid,setEid]=React.useState(null);
+  const [link,setLink]=React.useState('');
+  const [busy,setBusy]=React.useState(false);
+  const [snk,setSnk]=React.useState({o:false,m:'',s:'success'});
+  const [err,setErr]=React.useState('');
+  const [user,setUser]=React.useState(null);
+  const [authMode,setAuthMode]=React.useState('login');
+  const [authForm,setAuthForm]=React.useState({email:'',password:'',first_name:'',last_name:''});
+  const [authLoading,setAuthLoading]=React.useState(true);
+  const [authErr,setAuthErr]=React.useState('');
+  const [showPw,setShowPw]=React.useState(false);
+  const [themeMode,setThemeMode]=React.useState(()=>localStorage.getItem('apt-theme')||'dark');
+  const toggleTheme=()=>{const m=themeMode==='dark'?'light':'dark';setThemeMode(m);localStorage.setItem('apt-theme',m);document.body.style.background=m==='dark'?'#131722':'#f0f2f5'};
+  const theme=React.useMemo(()=>mkTheme(themeMode),[themeMode]);
+  const [sortBy,setSortBy]=React.useState(null);
+  const [sortDir,setSortDir]=React.useState('asc');
+  const toggleSort=(col)=>{if(sortBy===col)setSortDir(d=>d==='asc'?'desc':'asc');else{setSortBy(col);setSortDir('asc')}};
+  const sortIcon=(col)=>sortBy===col?(sortDir==='asc'?'▲':'▼'):'▽';
+
+  const load=async()=>{
+    const r=await fetch('/api/apartments');
+    if(r.status===401){setUser(null);setAuthLoading(false);return}
+    setApts(await r.json());
+  };
+  const checkAuth=async()=>{
+    try{const r=await fetch('/api/me');if(r.ok){setUser(await r.json());await load()}else{setUser(null)}}
+    catch(e){setUser(null)}
+    finally{setAuthLoading(false)}
+  };
+  const doLogin=async()=>{
+    setAuthErr('');
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:authForm.email,password:authForm.password})});
+    const d=await r.json();
+    if(!r.ok){setAuthErr(d.error);return}
+    setUser(d);await load();
+  };
+  const doRegister=async()=>{
+    setAuthErr('');
+    if(!authForm.first_name||!authForm.last_name){setAuthErr('מלא שם פרטי ומשפחה');return}
+    if(authForm.password.length<6){setAuthErr('סיסמה מינימום 6 תווים');return}
+    const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(authForm)});
+    const d=await r.json();
+    if(!r.ok){setAuthErr(d.error);return}
+    setUser(d);await load();
+  };
+  const doLogout=async()=>{
+    await fetch('/api/logout',{method:'POST'});
+    setUser(null);setApts([]);
+  };
+  React.useEffect(()=>{checkAuth()},[]);
+
+  const cnt={not_seen:0,seen:0,dismissed:0};
+  apts.forEach(a=>cnt[a.status]++);
+  const list=apts.filter(a=>a.status===tab);
+  const ok=(m,s='success')=>setSnk({o:true,m,s});
+
+  const upd=async(id,f,v)=>{
+    await fetch('/api/apartments/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[f]:v})});
+    setApts(p=>p.map(a=>a.id===id?{...a,[f]:v}:a));ok('\u05e2\u05d5\u05d3\u05db\u05df');
+  };
+  const mov=async(id,s)=>{
+    await fetch('/api/apartments/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:s})});
+    setApts(p=>p.map(a=>a.id===id?{...a,status:s}:a));ok('\u05d4\u05d5\u05e2\u05d1\u05e8 \u05dc'+S[s].l);
+  };
+  const del=async id=>{
+    if(!confirm('\u05dc\u05de\u05d7\u05d5\u05e7?'))return;
+    await fetch('/api/apartments/'+id,{method:'DELETE'});
+    setApts(p=>p.filter(a=>a.id!==id));ok('\u05e0\u05de\u05d7\u05e7');
+  };
+  const add=()=>{setEid(null);setForm({location:'',price:'',details:'',condition:'-',notes:'',link:'',status:'not_seen'});setDlg(true)};
+  const scrape=async()=>{
+    if(!link.trim())return;setBusy(true);setErr('');
+    try{
+      const r=await fetch('/api/scrape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:link.trim()})});
+      const d=await r.json();
+      if(d.error){setErr(d.error);return}
+      setEid(null);setForm({...d,status:'not_seen'});setDlg(true);
+    }catch(e){setErr(e.message)}finally{setBusy(false)}
+  };
+  const save=async()=>{
+    if(!form.location||!form.price||!form.details){ok('\u05de\u05dc\u05d0 \u05e9\u05db\u05d5\u05e0\u05d4, \u05de\u05d7\u05d9\u05e8 \u05d5\u05e4\u05e8\u05d8\u05d9\u05dd','warning');return}
+    if(eid)await fetch('/api/apartments/'+eid,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+    else await fetch('/api/apartments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+    setDlg(false);setLink('');await load();ok(eid?'\u05e2\u05d5\u05d3\u05db\u05df':'\u05e0\u05d5\u05e1\u05e3');
+  };
+
+  return(
+  <ThemeProvider theme={theme}><CssBaseline/>
+    {authLoading?<Box sx={{display:'flex',justifyContent:'center',mt:10}}><Typography>טוען...</Typography></Box>:
+    !user?(
+      <Container maxWidth="xs" sx={{mt:8}}>
+        <Paper sx={{p:4,textAlign:'center'}}>
+          <Typography variant="h5" sx={{mb:3,color:'primary.main'}}>&#55356;&#57312; שמוליק וחן</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{mb:3}}>{authMode==='login'?'התחברות':'הרשמה'}</Typography>
+          {authMode==='register'&&<><TextField label="שם פרטי" variant="filled" size="small" fullWidth sx={{mb:1.5}} value={authForm.first_name} onChange={e=>setAuthForm({...authForm,first_name:e.target.value})}/><TextField label="שם משפחה" variant="filled" size="small" fullWidth sx={{mb:1.5}} value={authForm.last_name} onChange={e=>setAuthForm({...authForm,last_name:e.target.value})}/></>}
+          <TextField label="אימייל" variant="filled" size="small" fullWidth sx={{mb:1.5}} value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})} InputProps={{dir:'ltr'}}/>
+          <TextField label="סיסמה" variant="filled" size="small" fullWidth type={showPw?'text':'password'} sx={{mb:2}} value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})} onKeyDown={e=>e.key==='Enter'&&(authMode==='login'?doLogin():doRegister())} InputProps={{dir:'ltr',endAdornment:<InputAdornment position="end"><IconButton size="small" onClick={()=>setShowPw(!showPw)} sx={{p:0.3}}><Icon n={showPw?'visibility_off':'visibility'} s={18}/></IconButton></InputAdornment>}}/>
+          {authErr&&<Alert severity="error" sx={{mb:2,fontSize:'0.85rem'}}>{authErr}</Alert>}
+          <Button variant="contained" fullWidth onClick={authMode==='login'?doLogin:doRegister} sx={{mb:1.5}}>
+            {authMode==='login'?'כניסה':'הרשמה'}
+          </Button>
+          <Button size="small" onClick={()=>{setAuthMode(authMode==='login'?'register':'login');setAuthErr('')}}>
+            {authMode==='login'?'אין לך חשבון? הירשם':'יש לך חשבון? התחבר'}
+          </Button>
+        </Paper>
+      </Container>
+    ):(
+    <><AppBar position="sticky" elevation={1} sx={{bgcolor:'background.paper',color:'text.primary',borderBottom:1,borderColor:'divider'}}>
+      <Toolbar sx={{minHeight:48,justifyContent:'center'}}>
+        <Typography variant="h6" sx={{color:'primary.main',flexGrow:1}}>&#x1f3e0; שמוליק וחן — טרקר דירות</Typography>
+          <Typography variant="body2" sx={{color:'text.secondary',mr:1}}>שלום {user.first_name}</Typography>
+          <Tooltip title={themeMode==='dark'?'מצב בהיר':'מצב כהה'} arrow><IconButton size="small" onClick={toggleTheme} sx={{color:'text.secondary',mr:0.5}}><Icon n={themeMode==='dark'?'light_mode':'dark_mode'} s={18}/></IconButton></Tooltip><Button size="small" onClick={doLogout} sx={{color:'text.secondary'}}>יציאה</Button>
+      </Toolbar>
+    </AppBar>
+
+    <Container maxWidth="xl" sx={{mt:1.5,mb:3}}>
+      <Paper elevation={0} sx={{p:1.5,mb:1.5,display:'flex',gap:1,alignItems:'center',flexWrap:'wrap',border:1,borderColor:'divider'}}>
+        <TextField size="small" fullWidth sx={{flex:1,minWidth:250}}
+          placeholder="הדבק לינק (madlan / yad2)..." value={link} onChange={e=>setLink(e.target.value)}
+          InputProps={{dir:'ltr',sx:{fontSize:'0.92rem'},startAdornment:<InputAdornment position="start"><Icon n="link" s={16}/></InputAdornment>}}
+          onKeyDown={e=>e.key==='Enter'&&scrape()}/>
+        <Button variant="contained" size="small" onClick={scrape} disabled={busy}
+          startIcon={<Icon n="search" s={16}/>} sx={{whiteSpace:'nowrap',px:2}}>
+          {busy?'מנתח...':'נתח'}
+        </Button>
+        <Button variant="outlined" size="small" color="secondary" onClick={add}
+          startIcon={<Icon n="add" s={16}/>} sx={{whiteSpace:'nowrap',px:2}}>
+          הוסף
+        </Button>
+      </Paper>
+      {busy&&<LinearProgress sx={{mb:1,borderRadius:1}}/>}
+      {err&&<Alert severity="error" sx={{mb:1,fontSize:'0.88rem',direction:'ltr',whiteSpace:'pre-wrap',wordBreak:'break-all'}} onClose={()=>setErr('')}>{err}</Alert>}
+
+      <MuiTabs value={tab} onChange={(e,v)=>setTab(v)} centered sx={{mb:1.5,minHeight:44}}>
+        {Object.entries(S).map(([k,v])=>(
+          <Tab key={k} value={k} icon={<Icon n={v.i} s={16}/>} iconPosition="start"
+            label={<span>{v.l} <b>({cnt[k]})</b></span>}/>
+        ))}
+      </MuiTabs>
+
+      {!list.length?(
+        <Paper elevation={0} sx={{p:4,textAlign:'center',border:1,borderColor:'divider'}}>
+          <Typography color="text.secondary">אין דירות ב{S[tab].l}</Typography>
+        </Paper>
+      ):(
+        <TableContainer component={Paper} elevation={0} sx={{border:1,borderColor:'divider'}}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell width={30} sx={{cursor:"pointer",userSelect:"none"}} onClick={()=>toggleSort("_idx")}># {sortIcon("_idx")}</TableCell>
+                <TableCell sx={{cursor:"pointer",userSelect:"none"}} onClick={()=>toggleSort("location")}>מיקום {sortIcon("location")}</TableCell>
+                <TableCell width={80} sx={{cursor:"pointer",userSelect:"none"}} onClick={()=>toggleSort("price")}>מחיר {sortIcon("price")}</TableCell>
+                <TableCell>פרטים</TableCell>
+                <TableCell width={120} sx={{cursor:"pointer",userSelect:"none"}} onClick={()=>toggleSort("condition")}>מצב {sortIcon("condition")}</TableCell>
+                <TableCell sx={{minWidth:180}}>הערות</TableCell>
+                <TableCell width={80}>לינק</TableCell>
+                <TableCell width={100}>פעולות</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {[...list].map((x,idx)=>({...x,_idx:idx+1})).sort((a,b)=>{
+                if(!sortBy)return 0;
+                if(sortBy==='_idx')return sortDir==='asc'?a._idx-b._idx:b._idx-a._idx;
+                let va=a[sortBy]||'',vb=b[sortBy]||'';
+                if(sortBy==='price'){va=parseFloat(va)||0;vb=parseFloat(vb)||0;return sortDir==='asc'?va-vb:vb-va}
+                return sortDir==='asc'?va.localeCompare(vb,'he'):vb.localeCompare(va,'he');
+              }).map((a,i)=>(
+                <TableRow key={a.id} hover>
+                  <TableCell sx={{color:'text.secondary'}}>{a._idx}{a.created_at&&(Date.now()-new Date(a.created_at+'Z').getTime()<86400000)?<Chip label="חדש" size="small" color="success" sx={{ml:0.5,height:18,fontSize:'0.65rem'}}/>:null}</TableCell>
+                  <TableCell sx={{fontWeight:500,color:'text.primary'}}>{a.location}</TableCell>
+                  <TableCell sx={{fontWeight:700,color:'primary.main',whiteSpace:'nowrap'}}>{'\u20aa'+a.price}</TableCell>
+                  <TableCell sx={{color:'text.secondary'}}>{a.details}</TableCell>
+                  <TableCell>
+                    <Chip label={a.condition||'-'} size="small" color={condColor(a.condition)} variant="outlined"
+                      onClick={()=>{const idx=COND.indexOf(a.condition||'-');upd(a.id,'condition',COND[(idx+1)%COND.length])}}
+                      sx={{cursor:'pointer'}}/>
+                  </TableCell>
+                  <TableCell>
+                    <TextField key={a.id+'-'+(a.notes||'').length} size="small" multiline fullWidth variant="standard" defaultValue={a.notes||''}
+                      onBlur={e=>{if(e.target.value!==(a.notes||''))upd(a.id,'notes',e.target.value)}}
+                      InputProps={{disableUnderline:true,sx:{fontSize:'0.88rem',p:0}}}/>
+                  </TableCell>
+                  <TableCell>
+                    {a.link&&a.link!=='-'?(
+                      <Button size="small" href={a.link} target="_blank" sx={{fontSize:'0.85rem',whiteSpace:'nowrap',minWidth:0,px:1}}>
+                        {a.link.includes('yad2')?'yad2':'madlan'} ↗
+                      </Button>
+                    ):'-'}
+                  </TableCell>
+                  <TableCell>
+                    <Stack direction="row" spacing={0}>
+                      {Object.entries(S).filter(([k])=>k!==tab).map(([k,v])=>(
+                        <Tooltip key={k} title={v.l} arrow>
+                          <IconButton size="small" onClick={()=>mov(a.id,k)} sx={{p:0.4}}>
+                            <Icon n={v.i} s={16}/>
+                          </IconButton>
+                        </Tooltip>
+                      ))}
+                      <Tooltip key="edit" title="ערוך" arrow>
+                          <IconButton size="small" color="primary" onClick={()=>{setEid(a.id);setForm({location:a.location,price:a.price,details:a.details,condition:a.condition||'-',notes:a.notes||'',link:a.link||'',status:a.status});setDlg(true)}} sx={{p:0.4}}>
+                            <Icon n="edit" s={16}/>
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="מחק" arrow>
+                        <IconButton size="small" color="error" onClick={()=>del(a.id)} sx={{p:0.4}}>
+                          <Icon n="delete_outline" s={16}/>
+                        </IconButton>
+                      </Tooltip>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+      <Typography variant="caption" color="text.disabled" sx={{display:'block',textAlign:'center',mt:2}}>
+        {apts.length} דירות סהכ
+      </Typography>
+    </Container>
+
+    <Dialog open={dlg} onClose={()=>setDlg(false)} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{pb:1}}>{eid?'עריכת דירה':'הוסף דירה'}</DialogTitle>
+      <DialogContent sx={{display:'flex',flexDirection:'column',gap:1.5,pt:'8px !important'}}>
+        <TextField label="שכונה, רחוב, קומה" size="small" value={form.location||''} onChange={e=>setForm({...form,location:e.target.value})} fullWidth/>
+        <Stack direction="row" spacing={1.5}>
+          <TextField label="מחיר" size="small" placeholder="4.5M" value={form.price||''} onChange={e=>setForm({...form,price:e.target.value})} sx={{flex:1}}/>
+          <TextField label="פרטי הנכס" size="small" placeholder="4R, מרפסת, 95" value={form.details||''} onChange={e=>setForm({...form,details:e.target.value})} sx={{flex:2}}/>
+        </Stack>
+        <Stack direction="row" spacing={1.5}>
+          <FormControl size="small" sx={{flex:1}}>
+            <InputLabel>מצב</InputLabel>
+            <Select value={form.condition||'-'} label="מצב" onChange={e=>setForm({...form,condition:e.target.value})}>
+              {COND.map(c=><MenuItem key={c} value={c}>{c}</MenuItem>)}
+            </Select>
+          </FormControl>
+          <FormControl size="small" sx={{flex:1}}>
+            <InputLabel>סטטוס</InputLabel>
+            <Select value={form.status||'not_seen'} label="סטטוס" onChange={e=>setForm({...form,status:e.target.value})}>
+              {Object.entries(S).map(([k,v])=><MenuItem key={k} value={k}>{v.l}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </Stack>
+        <TextField label="הערות" size="small" multiline rows={2} value={form.notes||''} onChange={e=>setForm({...form,notes:e.target.value})} fullWidth/>
+        <TextField label="לינק" size="small" value={form.link||''} onChange={e=>setForm({...form,link:e.target.value})} fullWidth InputProps={{dir:'ltr'}}/>
+      </DialogContent>
+      <DialogActions sx={{px:3,pb:2}}>
+        <Button onClick={()=>setDlg(false)} size="small">ביטול</Button>
+        <Button variant="contained" onClick={save} size="small">שמור</Button>
+      </DialogActions>
+    </Dialog>
+
+    <Snackbar open={snk.o} autoHideDuration={2000} onClose={()=>setSnk({...snk,o:false})} anchorOrigin={{vertical:'bottom',horizontal:'center'}}>
+      <Alert severity={snk.s} variant="filled" sx={{fontSize:'0.88rem'}} onClose={()=>setSnk({...snk,o:false})}>{snk.m}</Alert>
+    </Snackbar>
+  </>)}</ThemeProvider>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
